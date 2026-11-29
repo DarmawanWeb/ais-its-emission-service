@@ -1,5 +1,6 @@
 import { EVENT_TYPES } from '@darmawanweb/ais-its-contracts/events';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AuditService } from '@darmawanweb/ais-its-nest/audit';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
 
 import { expectClose, loadGolden, num } from './support/golden.js';
@@ -361,6 +362,11 @@ describe('SEEMP recommendations, simulation and scenarios (spec §13.5)', () => 
   });
 
   it('saves, lists, reads and deletes scenarios privately per organization', async () => {
+    const record = vi.spyOn(service.app.get(AuditService), 'record');
+    const labelsOf = (action: string) =>
+      record.mock.calls
+        .filter(([entry]) => entry.action === action)
+        .map(([entry]) => entry.labels);
     const created = await service.request({
       method: 'POST',
       url: '/api/v2/seemp/scenarios',
@@ -445,6 +451,13 @@ describe('SEEMP recommendations, simulation and scenarios (spec §13.5)', () => 
         })
       ).statusCode,
     ).toBe(404);
+    const renamed = await service.request({
+      method: 'PATCH',
+      url: `/api/v2/seemp/scenarios/${scenario.id}`,
+      as: MANAGER,
+      body: { name: 'Solar + hull coating (v2)' },
+    });
+    expect(renamed.statusCode, renamed.body).toBe(200);
     expect(
       (
         await service.request({
@@ -454,6 +467,17 @@ describe('SEEMP recommendations, simulation and scenarios (spec §13.5)', () => 
         })
       ).statusCode,
     ).toBe(204);
+    // The audit records name the scenario as each change left it.
+    expect(labelsOf('seemp_scenario.create')).toEqual([
+      { targetLabel: 'Solar + hull coating' },
+    ]);
+    expect(labelsOf('seemp_scenario.update')).toEqual([
+      { targetLabel: 'Solar + hull coating (v2)' },
+    ]);
+    expect(labelsOf('seemp_scenario.delete')).toEqual([
+      { targetLabel: 'Solar + hull coating (v2)' },
+    ]);
+    record.mockRestore();
     const gone = await service.request({
       url: `/api/v2/seemp/scenarios/${scenario.id}`,
       as: MANAGER,

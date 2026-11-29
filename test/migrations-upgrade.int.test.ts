@@ -93,6 +93,17 @@ describe('migrations: upgrade of a 0.1.0 database to the vessel-scoped history',
 
   afterAll(async () => {
     await pool.end();
+    // pool.end() resolves before the server has closed every backend: a
+    // FORCE drop would terminate a closing connection (57P01), an uncaught
+    // error of its client. Wait until the database has no backends first.
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const { rows } = await admin.query<{ backends: number }>(
+        'SELECT count(*)::int AS backends FROM pg_stat_activity WHERE datname = $1',
+        [DATABASE],
+      );
+      if (rows[0]?.backends === 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
     await admin.query(`DROP DATABASE IF EXISTS "${DATABASE}" WITH (FORCE)`);
     await admin.end();
     await rm(oldMigrations, { recursive: true, force: true });

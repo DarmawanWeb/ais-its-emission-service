@@ -66,6 +66,7 @@ export class ReductionFactorsService {
         targetType: 'reduction_factor',
         targetId: String(year),
         meta: { year },
+        labels: { targetLabel: reductionFactorLabel([year]) },
       },
       principal,
       request,
@@ -86,10 +87,27 @@ export class ReductionFactorsService {
         targetType: 'reduction_factor',
         targetId: null,
         meta: { years: factors.map((factor) => factor.year) },
+        labels: {
+          targetLabel: reductionFactorLabel(
+            factors.map((factor) => factor.year),
+          ),
+        },
       },
       principal,
       request,
     );
     return this.repository.list();
   }
+}
+
+/**
+ * The audit label of the reduction factor years a change touched
+ * (`labels.targetLabel`): `CII reduction factor 2026`, or
+ * `CII reduction factors 2026, 2027` for several (ascending, distinct).
+ */
+export function reductionFactorLabel(years: readonly number[]): string {
+  const distinct = [...new Set(years)].sort((a, b) => a - b);
+  return distinct.length === 1
+    ? `CII reduction factor ${String(distinct[0])}`
+    : `CII reduction factors ${distinct.join(', ')}`;
 }

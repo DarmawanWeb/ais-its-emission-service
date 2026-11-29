@@ -6,6 +6,52 @@ All notable changes to `ais-its-emission-service` are documented in this file. T
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
+Patch release: `@darmawanweb/ais-its-contracts` 0.4.1 and `@darmawanweb/ais-its-nest` 0.3.1 (kit
+UPGRADING 0.3.0 -> 0.3.1), and `report:read` on the IMO DCS reports. No migration; 0.2.0 and
+0.2.1 replicas can run side by side (a 0.2.0 replica answers the DCS reports to viewers and
+authorities until the rollout ends).
+
+### Added
+
+- `LICENSE` (Private License, as the other AIS Maritime Intelligence repositories) and a
+  _License_ section in the README.
+
+### Changed
+
+- Dependencies: contracts `^0.4.1`, kit `^0.3.1` (the lockfile moves both; one copy of contracts).
+- NATS credentials (kit `^0.3.2` with contracts `^0.4.2`, kit UPGRADING 0.3.1 -> 0.3.2; one copy
+  of each in the lockfile): `NATS_USER` + `NATS_PASSWORD`, `NATS_TOKEN`, `NATS_CREDS_FILE` or
+  `NATS_NKEY_SEED`, and `NATS_TLS_CA_FILE` for a private CA (README _Configuration_,
+  `.env.example`). The startup line names the method; a production instance without credentials
+  logs a warning at connect (`NATS_ALLOW_ANONYMOUS=true` for a bus protected otherwise). No code
+  change.
+- `Dockerfile`: the `node:24-alpine` base image is pinned by digest (Dependabot's `docker`
+  updates move it).
+- Audit records name their target in `labels.targetLabel`: the vessel name of the projected
+  snapshot for `cii_annual_manual.update` / `.delete` and `cii.recompute`, `CII reduction factor
+<year>` (`reductionFactorLabel`; several years listed ascending) for `reduction_factor.update` /
+  `.delete`, and the scenario name for `seemp_scenario.create` / `.update` (the new name) /
+  `.delete`. `meta` is unchanged.
+- `openapi.json` regenerated: the `@RequirePlatformAdmin()` routes of `cii.controller.ts`
+  (`POST /cii/vessels/:mmsi/recompute` and the recomputation job routes) carry the kit's sentence
+  that API keys are not accepted there (`401 INVALID_API_KEY`) instead of claiming `403`.
+
+### Fixed
+
+- Tests: the 0.1.0-upgrade integration test (`migrations-upgrade.int.test.ts`) waits until its
+  database has no backends before the `DROP DATABASE … WITH (FORCE)` of its teardown; the drop
+  could terminate a connection the ended pool was still closing (`57P01`), an uncaught error that
+  failed `pnpm test:int` although every test passed.
+
+### Security
+
+- `GET /emission/vessels/:mmsi/dcs` and `GET /emission/fleet/dcs` (IMO DCS reports) require
+  `report:read` besides `cii:read` (spec §8.4): viewers and authorities, who hold `cii:read` but
+  not `report:read`, get `403`; the web app hides the DCS tab for them. Found by the central
+  integration review.
+
 ## [0.2.0] - 2026-11-23
 
 Upgrade to `@darmawanweb/ais-its-contracts` 0.4.0 and `@darmawanweb/ais-its-nest` 0.3.0, the
@@ -179,6 +225,7 @@ position 0`).
 - Golden unit tests against fixtures produced by the original legacy TypeScript, integration tests
   against TimescaleDB, NATS and Valkey containers.
 
-[Unreleased]: https://github.com/DarmawanWeb/ais-its-emission-service/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/DarmawanWeb/ais-its-emission-service/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/DarmawanWeb/ais-its-emission-service/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/DarmawanWeb/ais-its-emission-service/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/DarmawanWeb/ais-its-emission-service/releases/tag/v0.1.0

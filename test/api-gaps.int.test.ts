@@ -493,6 +493,23 @@ describe('0.2.0 API additions (web app gaps)', () => {
   });
 
   describe('GET /emission/fleet/dcs', () => {
+    it('needs report:read besides cii:read (spec §8.4): viewers get 403', async () => {
+      for (const url of [
+        `/api/v2/emission/vessels/${V.good.mmsi}/dcs?year=${year}`,
+        `/api/v2/emission/fleet/dcs?year=${year}`,
+      ]) {
+        const viewer = await service.request({ url, as: VIEWER });
+        expect(viewer.statusCode, url).toBe(403);
+        const manager = await service.request({ url, as: MANAGER });
+        expect(manager.statusCode, url).toBe(200);
+      }
+      const cii = await service.request({
+        url: `/api/v2/cii/vessels/${V.good.mmsi}/current`,
+        as: VIEWER,
+      });
+      expect(cii.statusCode).toBe(200);
+    });
+
     it('returns the summaries of the fleet (segments, else manual) as JSON and CSV', async () => {
       const response = await service.request({
         url: `/api/v2/emission/fleet/dcs?year=${year}`,

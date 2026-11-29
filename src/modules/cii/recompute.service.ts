@@ -179,6 +179,7 @@ export class RecomputeService
         targetId: profile.vesselId,
         orgId: profile.orgId,
         meta: { mmsi, jobId: job.id, from, to },
+        labels: { targetLabel: profile.snapshot.name },
       },
       principal,
       request,

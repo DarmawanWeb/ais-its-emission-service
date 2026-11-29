@@ -35,7 +35,8 @@ function dcsMethodIds(summaries: readonly DcsSummary[]): string[] {
 
 /**
  * IMO DCS-style annual summaries (`/api/v2/emission/vessels/:mmsi/dcs`,
- * `/api/v2/emission/fleet/dcs`), tenant-private.
+ * `/api/v2/emission/fleet/dcs`), tenant-private. Reports: `report:read` on
+ * top of `cii:read` (spec §8.4; viewers and authorities get `403`).
  */
 @ApiTags('emission')
 @Controller('emission')
@@ -43,7 +44,7 @@ export class DcsController {
   constructor(private readonly dcs: DcsService) {}
 
   @Get('vessels/:mmsi/dcs')
-  @RequirePermissions('cii:read')
+  @RequirePermissions('cii:read', 'report:read')
   @ApiOperation({
     summary:
       'Annual fuel by type, distance, hours under way and CO2 (Accept: text/csv for CSV; default: current year)',
@@ -83,7 +84,7 @@ export class DcsController {
   }
 
   @Get('fleet/dcs')
-  @RequirePermissions('cii:read')
+  @RequirePermissions('cii:read', 'report:read')
   @ApiOperation({
     summary:
       "DCS-style annual summaries of every vessel of the fleet (an organization's annual submission; Accept: text/csv for one CSV)",
