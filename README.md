@@ -381,6 +381,12 @@ Error codes: `VESSEL_NOT_FOUND` (404), `CII_NOT_AVAILABLE` (404), `CII_ANNUAL_MA
 | published | `EMISSION`     | `emission.cii.v1.<mmsi>`             | `emission.cii.updated.v1` (`CiiUpdatedV1`)             | year-to-date CII of the year of the latest segment, at most every `CII_PUBLISH_INTERVAL_S` per vessel                             |
 | published | `AUDIT`        | `audit.v1.emission`                  | `audit.recorded.v1`                                    | `cii_annual_manual.update/delete`, `reduction_factor.update/delete`, `seemp_scenario.create/update/delete`, `cii.recompute`       |
 
+Every audit record names its target in `labels.targetLabel` (contracts 0.4.1) as the change saw
+it, so the central audit log keeps the name across later renames and deletions: the vessel name of
+the projected snapshot (`cii_annual_manual.*`, `cii.recompute`), `CII reduction factor <year>` (or
+`CII reduction factors <year>, …`) for `reduction_factor.*`, and the scenario name for
+`seemp_scenario.*` (the new name after a rename, the deleted scenario's name for a delete).
+
 The consumers are the contracts `CONSUMERS` entries (`positionFeedConsumer`,
 `fleetProjectionConsumer`), whose literal event types make `ConsumerEnvelope<'emission-…'>` exact:
 the handlers switch exhaustively without runtime type checks. The service ensures `EMISSION` and
